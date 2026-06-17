@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+
+  <!-- ============================================================
+       iOS-OPTIMISED VIEWPORT
+       viewport-fit=cover lets us pad into safe-area notches.
+       maximum-scale/user-scalable keep it "app-like" without any
+       forced zoom (every font on page is already ≥16px).
+  ============================================================= -->
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, maximum-scale=1,
+                 user-scalable=no, viewport-fit=cover" />
+
+  <!-- Lock to light appearance regardless of system Dark Mode -->
+  <meta name="color-scheme" content="light only" />
+  <meta name="supported-color-schemes" content="light" />
+  <meta name="theme-color" content="#FBD7DE" />
+
+  <!-- "Add to Home Screen" polish -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+  <title>Happy Belated Birthday, Tanisha 🎀</title>
+
+  <!-- Accent display fonts; body uses the iOS system font stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Dancing+Script:wght@600;700&display=swap"
+        rel="stylesheet" />
+
+  <style>
+    /* ================================================================
+       DESIGN TOKENS
+    ================================================================ */
+    :root {
+      --cream:          #FFF8F2;
+      --cream-deep:     #FCEFE6;
+      --blush:          #FBD7DE;
+      --rose-gold:      #E3AFAA;
+      --rose-gold-deep: #C9897F;
+      --magenta:        #9C2F5E;
+      --magenta-deep:   #7A2049;
+      --gold:           #E3B768;
+      --gold-light:     #F6DFAE;
+      --ink:            #4A2438;
+      --ink-soft:       #8E6677;
+
+      --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+      --font-script:  'Dancing Script', 'Snell Roundhand', cursive;
+      --font-body:    -apple-system, BlinkMacSystemFont, 'Helvetica Neue',
+                      Helvetica, Arial, sans-serif;
+
+      --safe-top:    env(safe-area-inset-top,    0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /* ================================================================
+       RESET & BASE
+    ================================================================ */
+    *, *::before, *::after {
+      margin: 0; padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: 16px;           /* ≥16px prevents iOS input auto-zoom */
+      line-height: 1.65;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--blush) 0%, var(--cream) 18%, var(--cream) 100%);
+      overflow-x: hidden;
+      min-height: 100vh;
+      /* FIX: put -webkit-fill-available on html not body, and use
+         it only as a fallback for very old iOS — otherwise min-height
+         calc fights the layout engine on newer iOS. */
+      -webkit-overflow-scrolling: touch;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    img, svg { display: block; max-width: 100%; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    .gift-box:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 6px;
+    }
+
+    /* ================================================================
+       SHARED HELPERS
+    ================================================================ */
+    .container {
+      width: 100%;
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--magenta);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: clamp(28px, 7vw, 40px);
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    /* ================================================================
+       SCROLL REVEAL  — FIX: start visible, animate IN.
+       Elements begin opacity:0 only after JS runs.  The JS adds
+       .reveal-ready to <body> first, so if JS fails (or fonts are
+       slow) everything is still readable.
+       Observer uses rootMargin:'0px' so iOS viewport is measured
+       correctly without subtracting the Safari toolbar height.
+    ================================================================ */
+    body.reveal-ready .fade-in-up {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+      transition: opacity 0.72s ease-out,
+                  transform 0.72s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    .fade-in-up.visible {
+      opacity: 1 !important;
+      transform: translate3d(0, 0, 0) !important;
+    }
+
+    /* ================================================================
+       AMBIENT FLOATERS
+    ================================================================ */
+    .floater {
+      position: absolute;
+      pointer-events: none;
+      user-select: none;
+      opacity: 0.5;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      animation: floatDrift var(--dur, 9s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes floatDrift {
+      0%   { transform: translate3d(0, 0, 0)   rotate(0deg); }
+      33%  { transform: translate3d(8px, -22px, 0) rotate(6deg); }
+      66%  { transform: translate3d(-10px, -8px, 0) rotate(-5deg); }
+      100% { transform: translate3d(0, 0, 0)   rotate(0deg); }
+    }
+
+    /* ================================================================
+       HERO
+    ================================================================ */
+    .hero {
+      position: relative;
+      min-height: 100svh; /* svh: Safari 15.4+ "small viewport height"
+                             = the actual visible area below the toolbar */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      padding: calc(var(--safe-top) + 40px) 24px
+               calc(var(--safe-bottom) + 40px);
+      background: radial-gradient(120% 90% at 50% 0%,
+                    var(--blush) 0%, var(--cream) 55%, var(--cream) 100%);
+    }
+
+    /* Fallback for older iOS that doesn't know 100svh */
+    @supports not (min-height: 100svh) {
+      .hero { min-height: 100vh; }
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+    }
+
+    /* Hero text: uses a staggered CSS @keyframes entrance so it's
+       GUARANTEED visible — no JS or Observer dependency. */
+    .hero-eyebrow,
+    .hero-title-line,
+    .hero-name,
+    .hero-subtitle,
+    .scroll-cue {
+      animation: heroIn 0.9s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .hero-eyebrow     { animation-delay: 0.15s; }
+    .hero-title-line  { animation-delay: 0.30s; }
+    .hero-name        { animation-delay: 0.45s; }
+    .hero-subtitle    { animation-delay: 0.60s; }
+    .scroll-cue       { animation-delay: 0.90s; }
+
+    @keyframes heroIn {
+      from { opacity: 0; transform: translate3d(0, 24px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--magenta);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .hero-title-line {
+      display: block;
+      font-size: clamp(26px, 7.5vw, 38px);
+      letter-spacing: 0.01em;
+    }
+
+    .hero-name {
+      display: block;
+      font-family: var(--font-script);
+      font-weight: 700;
+      font-size: clamp(68px, 22vw, 120px);
+      line-height: 1.1;
+      margin-top: 6px;
+      background: linear-gradient(120deg,
+                    var(--magenta) 0%,
+                    var(--rose-gold-deep) 45%,
+                    var(--gold) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      margin-top: 22px;
+      font-size: 17px;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+
+    .scroll-cue {
+      position: relative;
+      z-index: 2;
+      margin-top: 56px;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      touch-action: manipulation;
+    }
+
+    .scroll-arrow {
+      width: 10px; height: 10px;
+      border-right: 2px solid var(--magenta);
+      border-bottom: 2px solid var(--magenta);
+      transform: translate3d(0, 0, 0) rotate(45deg);
+      animation: scrollBounce 1.8s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    @keyframes scrollBounce {
+      0%, 100% { transform: translate3d(0, 0, 0)  rotate(45deg); opacity: 0.5; }
+      50%      { transform: translate3d(0, 8px, 0) rotate(45deg); opacity: 1; }
+    }
+
+    /* ================================================================
+       MEMORIES / TIMELINE
+    ================================================================ */
+    .memories {
+      position: relative;
+      padding: 90px 0 70px;
+      background: var(--cream);
+    }
+
+    .timeline {
+      position: relative;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 51px;      /* 24px padding + half of 54px marker */
+      top: 6px; bottom: 6px;
+      width: 3px;
+      border-radius: 3px;
+      background: linear-gradient(180deg,
+                    var(--gold) 0%, var(--rose-gold) 50%, var(--magenta) 100%);
+      opacity: 0.35;
+    }
+
+    .timeline-item {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .timeline-item:last-child { margin-bottom: 0; }
+
+    .timeline-marker {
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+      width: 54px; height: 54px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: linear-gradient(135deg, var(--rose-gold), var(--magenta));
+      box-shadow: 0 10px 24px -8px rgba(122, 32, 73, 0.5);
+    }
+
+    .timeline-card {
+      flex: 1;
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 30px -14px rgba(74, 36, 56, 0.22);
+    }
+
+    .timeline-card h3 {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--magenta-deep);
+      margin-bottom: 6px;
+    }
+
+    .timeline-card p {
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+
+    /* ================================================================
+       GIFT BOX SECTION
+    ================================================================ */
+    .gift-section {
+      position: relative;
+      padding: 90px 0 100px;
+      background: linear-gradient(180deg,
+                    var(--cream) 0%, var(--cream-deep) 40%, var(--blush) 100%);
+      overflow: hidden;
+      text-align: center;
+    }
+
+    .gift-intro {
+      max-width: 360px;
+      margin: 14px auto 0;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .gift-area {
+      position: relative;
+      margin-top: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* --- CSS gift box --- */
+    .gift-box {
+      position: relative;
+      width: 200px; height: 190px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .gift-box:not(.opened) {
+      animation: giftWiggle 4.5s ease-in-out infinite;
+    }
+
+    @keyframes giftWiggle {
+      0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+      8%       { transform: translate3d(0, -3px, 0) rotate(-3deg); }
+      16%      { transform: translate3d(0, 0, 0)  rotate(3deg); }
+      24%      { transform: translate3d(0, -2px, 0) rotate(-1.5deg); }
+      32%      { transform: translate3d(0, 0, 0)  rotate(0deg); }
+    }
+
+    .gift-base {
+      position: absolute;
+      bottom: 0; left: 0;
+      width: 100%; height: 138px;
+      border-radius: 10px 10px 6px 6px;
+      background: linear-gradient(135deg, var(--magenta) 0%, var(--rose-gold-deep) 100%);
+      box-shadow: 0 26px 50px -20px rgba(122, 32, 73, 0.5);
+      overflow: hidden;
+    }
+
+    .gift-lid {
+      position: absolute;
+      top: 30px; left: -10px;
+      width: calc(100% + 20px); height: 44px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--magenta-deep) 0%, var(--magenta) 100%);
+      box-shadow: 0 10px 24px -10px rgba(122, 32, 73, 0.5);
+      transform-origin: 50% 100%;
+      transform: translate3d(0, 0, 0) rotate(0deg);
+      transition: transform 0.8s cubic-bezier(.34, 1.56, .64, 1),
+                  opacity 0.5s ease 0.1s;
+      will-change: transform, opacity;
+      z-index: 2;
+    }
+
+    .ribbon-v {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 24px; height: 100%;
+      background: linear-gradient(180deg, var(--gold-light), var(--gold));
+    }
+
+    .ribbon-h {
+      position: absolute;
+      top: 50%; left: 0;
+      transform: translateY(-50%);
+      width: 100%; height: 24px;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+    }
+
+    .bow {
+      position: absolute;
+      top: -22px; left: 50%;
+      transform: translateX(-50%);
+      width: 80px; height: 36px;
+      z-index: 3;
+    }
+
+    .bow-loop {
+      position: absolute;
+      width: 38px; height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold));
+      box-shadow: 0 4px 10px -4px rgba(154, 110, 30, 0.5);
+    }
+    .bow-loop.left  { left: 0;  top: 2px; transform: rotate(-28deg); }
+    .bow-loop.right { right: 0; top: 2px; transform: rotate(28deg); }
+
+    .bow-knot {
+      position: absolute;
+      left: 50%; top: 6px;
+      transform: translateX(-50%) rotate(45deg);
+      width: 18px; height: 18px;
+      border-radius: 4px;
+      background: var(--gold);
+      box-shadow: 0 3px 8px -2px rgba(154, 110, 30, 0.6);
+    }
+
+    /* Opened state */
+    .gift-box.opened { animation: none; }
+
+    .gift-box.opened .gift-lid {
+      transform: translate3d(26px, -190px, 0) rotate(-28deg);
+      opacity: 0;
+    }
+
+    .gift-glow {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      transform: translate3d(-50%, -50%, 0) scale(1);
+      background: radial-gradient(circle,
+                    rgba(230, 183, 104, 0.55) 0%,
+                    rgba(230, 183, 104, 0) 70%);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .gift-box.opened .gift-glow {
+      animation: giftGlowPop 0.9s ease-out forwards;
+    }
+
+    @keyframes giftGlowPop {
+      0%   { opacity: 0.9; transform: translate3d(-50%, -50%, 0) scale(1); }
+      100% { opacity: 0;   transform: translate3d(-50%, -50%, 0) scale(7); }
+    }
+
+    .tap-hint {
+      margin-top: 22px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--magenta);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      will-change: opacity, transform;
+    }
+    .tap-hint.hidden {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      pointer-events: none;
+    }
+
+    /* Letter */
+    .letter-card {
+      width: 100%;
+      max-width: 460px;
+      margin: 44px auto 0;
+      background: #FFFFFF;
+      border-radius: 22px;
+      padding: 30px 26px;
+      text-align: left;
+      box-shadow: 0 24px 60px -20px rgba(74, 36, 56, 0.28);
+      opacity: 0;
+      transform: translate3d(0, 24px, 0) scale(0.97);
+      transition: opacity 0.7s ease,
+                  transform 0.7s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+      pointer-events: none;
+    }
+
+    .letter-card.show {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+    }
+
+    .letter-greeting {
+      font-family: var(--font-script);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--magenta);
+      margin-bottom: 14px;
+    }
+
+    .letter-body p {
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 16px;
+      color: var(--ink);
+      margin-bottom: 14px;
+    }
+    .letter-body p:last-of-type { margin-bottom: 0; }
+
+    .letter-sign {
+      margin-top: 22px;
+      text-align: right;
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+
+    .signature {
+      display: block;
+      font-family: var(--font-script);
+      font-size: 34px;
+      font-weight: 700;
+      color: var(--magenta);
+      margin-top: 4px;
+    }
+
+    /* ================================================================
+       FOOTER
+    ================================================================ */
+    .footer {
+      position: relative;
+      text-align: center;
+      padding: 40px 24px calc(var(--safe-bottom) + 36px);
+      background: linear-gradient(180deg, var(--blush) 0%, var(--rose-gold) 100%);
+      color: #FFF8F2;
+    }
+
+    .footer p { font-size: 15px; font-weight: 600; }
+
+    .footer .heart {
+      display: inline-block;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      animation: heartBeat 1.6s ease-in-out infinite;
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50%      { transform: translate3d(0, 0, 0) scale(1.22); }
+    }
+
+    .footer-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    /* ================================================================
+       CONFETTI CANVAS
+    ================================================================ */
+    #confettiCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ================================================================
+       SMALL SCREENS
+    ================================================================ */
+    @media (max-width: 360px) {
+      .gift-box  { width: 170px; height: 170px; }
+      .gift-base { height: 120px; }
+      .hero-name { font-size: clamp(56px, 22vw, 96px); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================================
+       HERO — animated via pure CSS @keyframes (no JS dependency)
+  ============================================================= -->
+  <section class="hero" id="hero">
+
+    <!-- Ambient floaters -->
+    <span class="floater" style="top:10%;left:8%;  font-size:34px;--dur:10s;--delay:-1s;"  aria-hidden="true">🎈</span>
+    <span class="floater" style="top:18%;left:78%; font-size:26px;--dur:8s; --delay:-3s;"  aria-hidden="true">✨</span>
+    <span class="floater" style="top:34%;left:14%; font-size:20px;--dur:7s; --delay:-2s;"  aria-hidden="true">⭐</span>
+    <span class="floater" style="top:62%;left:84%; font-size:32px;--dur:11s;--delay:-4s;"  aria-hidden="true">🎈</span>
+    <span class="floater" style="top:74%;left:18%; font-size:22px;--dur:9s; --delay:-5s;"  aria-hidden="true">💗</span>
+    <span class="floater" style="top:48%;left:50%; font-size:18px;--dur:6.5s;--delay:-1.5s;" aria-hidden="true">✨</span>
+
+    <div class="hero-content">
+      <p class="hero-eyebrow">A celebration, slightly delayed</p>
+      <h1 class="hero-title">
+        <span class="hero-title-line">Happy Belated Birthday,</span>
+        <span class="hero-name">Tanisha</span>
+      </h1>
+      <p class="hero-subtitle">A little late, but entirely for you 💕</p>
+    </div>
+
+    <a href="#memories" class="scroll-cue">
+      <span>scroll</span>
+      <span class="scroll-arrow" aria-hidden="true"></span>
+    </a>
+  </section>
+
+  <!-- ============================================================
+       MEMORIES / TIMELINE
+       ✏️ EDIT: swap in real memories, traits, and inside jokes!
+  ============================================================= -->
+  <section class="memories" id="memories">
+    <div class="container">
+      <div class="section-header fade-in-up">
+        <p class="eyebrow">A Few Things, Just Because</p>
+        <h2 class="section-title">Reasons You're Wonderful</h2>
+      </div>
+    </div>
+
+    <div class="timeline">
+
+      <div class="timeline-item fade-in-up">
+        <div class="timeline-marker" aria-hidden="true">🌸</div>
+        <div class="timeline-card">
+          <h3>The Friend Who Always Shows Up</h3>
+          <p>Through the chaos, the random 2 a.m. texts, and everything in between — you've always been there. That's rarer than people realize, and it's never gone unnoticed.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item fade-in-up">
+        <div class="timeline-marker" aria-hidden="true">😂</div>
+        <div class="timeline-card">
+          <h3>That One Inside Joke</h3>
+          <p>You know exactly which one. The one that still makes us laugh out of nowhere, in the middle of completely unrelated conversations, for no reason at all.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item fade-in-up">
+        <div class="timeline-marker" aria-hidden="true">✨</div>
+        <div class="timeline-card">
+          <h3>That Contagious Energy</h3>
+          <p>You have this way of making even the most ordinary day feel like an event. A little bit of that rubs off on everyone around you — in the best way.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item fade-in-up">
+        <div class="timeline-marker" aria-hidden="true">🤝</div>
+        <div class="timeline-card">
+          <h3>Through Thick and Thin</h3>
+          <p>The good days are better with you around, and the hard days are easier. That kind of friendship doesn't need a reason — but it definitely deserves a celebration.</p>
+        </div>
+      </div>
+
+      <div class="timeline-item fade-in-up">
+        <div class="timeline-marker" aria-hidden="true">🌟</div>
+        <div class="timeline-card">
+          <h3>This Past Year</h3>
+          <p>Another year of memories in the books — and honestly, I wouldn't trade a single one of them. Here's to many, many more.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============================================================
+       INTERACTIVE GIFT BOX
+  ============================================================= -->
+  <section class="gift-section" id="gift">
+
+    <span class="floater" style="top:8%; left:12%;font-size:24px;--dur:9s; --delay:-2s;" aria-hidden="true">🎀</span>
+    <span class="floater" style="top:14%;left:80%;font-size:20px;--dur:7.5s;--delay:-4s;" aria-hidden="true">✨</span>
+    <span class="floater" style="top:80%;left:85%;font-size:26px;--dur:10s;--delay:-1s;" aria-hidden="true">🤍</span>
+
+    <div class="container">
+      <div class="section-header fade-in-up">
+        <p class="eyebrow">One Last Thing</p>
+        <h2 class="section-title">A Little Something For You</h2>
+        <p class="gift-intro">Go on, give it a tap — it's wrapped up just for you.</p>
+      </div>
+
+      <div class="gift-area fade-in-up">
+        <button class="gift-box" id="giftBox" aria-label="Open your birthday gift">
+          <span class="gift-glow" aria-hidden="true"></span>
+
+          <span class="gift-lid" aria-hidden="true">
+            <span class="ribbon-h"></span>
+            <span class="bow">
+              <span class="bow-loop left"></span>
+              <span class="bow-loop right"></span>
+              <span class="bow-knot"></span>
+            </span>
+          </span>
+
+          <span class="gift-base" aria-hidden="true">
+            <span class="ribbon-v"></span>
+          </span>
+        </button>
+
+        <p class="tap-hint" id="tapHint">Tap to open ✨</p>
+
+        <!-- Heartfelt letter -->
+        <article class="letter-card" id="letterCard">
+          <p class="letter-greeting">Dear Tanisha,</p>
+          <div class="letter-body">
+            <!-- ✏️ EDIT: make this personal! -->
+            <p>Happy birthday — yes, a few days late, but I promise that doesn't make it any less heartfelt. If anything, I just wanted to take a little extra time to put this together properly, for you.</p>
+            <p>I hope your birthday was filled with good food, good people, and at least one moment that made you laugh until it hurt. You deserve all of that and more — not just on one day, but always.</p>
+            <p>Thank you for being one of the most genuine, funny, and ridiculously kind people I know. Whether it's the inside jokes, the long talks, or just knowing you're there — it means more than you probably realize.</p>
+            <p>Here's to another year of all of it: the laughter, the chaos, the late-night conversations, and everything still ahead. Happy belated birthday, Tanisha. I'm so glad I get to call you my friend.</p>
+          </div>
+          <p class="letter-sign">
+            With all my heart,
+            <span class="signature">Nitank</span>
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       FOOTER
+  ============================================================= -->
+  <footer class="footer">
+    <p>Made with <span class="heart" aria-hidden="true">🤍</span> by Nitank</p>
+    <p class="footer-sub">Belated Birthday Edition</p>
+  </footer>
+
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <script>
+    /* ================================================================
+       SCROLL REVEAL
+       Strategy:
+       1. JS adds .reveal-ready to <body> — ONLY THEN do .fade-in-up
+          elements go opacity:0 (so without JS they're always visible).
+       2. Observer uses rootMargin:'0px' — no subtraction that confuses
+          the iOS viewport-height calculation.
+       3. Any element already in the viewport is marked visible
+          synchronously before the observer even fires.
+    ================================================================ */
+    (function () {
+      document.body.classList.add('reveal-ready');
+
+      const items = document.querySelectorAll('.fade-in-up');
+
+      if (!('IntersectionObserver' in window)) {
+        items.forEach(el => el.classList.add('visible'));
+        return;
+      }
+
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.12,
+        rootMargin: '0px'  /* no negative margin — reliable on iOS */
+      });
+
+      items.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        // Already in viewport on load → make visible immediately
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          el.classList.add('visible');
+        } else {
+          observer.observe(el);
+        }
+      });
+    })();
+
+    /* ================================================================
+       CONFETTI — pure canvas particle system
+    ================================================================ */
+    const confetti = (function () {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      const colors = ['#E3AFAA','#9C2F5E','#E3B768','#FBD7DE','#FFF8F2','#C9897F','#F6DFAE'];
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let particles = [], running = false;
+
+      function resize () {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width  = window.innerWidth  * dpr;
+        canvas.height = window.innerHeight * dpr;
+        canvas.style.width  = window.innerWidth  + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      function spawn (x, y, count, spread) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI / 2) + (Math.random() - 0.5) * spread;
+          const speed = 4 + Math.random() * 7;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed * (Math.random() < 0.5 ? -1 : 1),
+            vy: -Math.sin(angle) * speed - 2,
+            gravity: 0.22 + Math.random() * 0.08,
+            size: 5 + Math.random() * 6,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * 360,
+            rotationSpeed: (Math.random() - 0.5) * 12,
+            opacity: 1,
+            shape: Math.random() > 0.5 ? 'rect' : 'circle'
+          });
+        }
+        if (!running) { running = true; requestAnimationFrame(tick); }
+      }
+
+      function tick () {
+        ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        particles.forEach(p => {
+          p.vy += p.gravity;
+          p.x  += p.vx;
+          p.y  += p.vy;
+          p.rotation += p.rotationSpeed;
+          p.opacity  -= 0.007;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation * Math.PI / 180);
+          ctx.globalAlpha = Math.max(p.opacity, 0);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'rect') {
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+        particles = particles.filter(p => p.opacity > 0 && p.y < window.innerHeight + 60);
+        if (particles.length > 0) {
+          requestAnimationFrame(tick);
+        } else {
+          running = false;
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+        }
+      }
+
+      return {
+        burst (x, y, count = 90, spread = Math.PI / 2.2) {
+          if (reduceMotion) return;
+          spawn(x, y, count, spread);
+        }
+      };
+    })();
+
+    /* Welcome burst on load */
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        confetti.burst(window.innerWidth / 2, window.innerHeight * 0.2, 55, Math.PI * 0.9);
+      }, 600);
+    });
+
+    /* ================================================================
+       GIFT BOX INTERACTION
+    ================================================================ */
+    (function () {
+      const giftBox   = document.getElementById('giftBox');
+      const letterCard = document.getElementById('letterCard');
+      const tapHint   = document.getElementById('tapHint');
+      let opened = false;
+
+      giftBox.addEventListener('click', () => {
+        if (opened) return;
+        opened = true;
+
+        giftBox.classList.add('opened');
+        tapHint.classList.add('hidden');
+
+        const rect = giftBox.getBoundingClientRect();
+        confetti.burst(
+          rect.left + rect.width  / 2,
+          rect.top  + rect.height * 0.3,
+          140, Math.PI * 1.1
+        );
+
+        setTimeout(() => { letterCard.classList.add('show'); }, 350);
+      });
+    })();
+  </script>
+</body>
+</html>
